@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8" />
+<title>เกมตอบคำถาม 7 ด่าน + แอนิเมชัน</title>
+<style>
+    body {
+        font-family: "Prompt", sans-serif;
+        background: linear-gradient(135deg, #b7e3ff, #e8d3ff);
+        padding: 30px;
+        margin: 0;
+    }
+    .container {
+        background: white;
+        width: 480px;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 15px;
+        box-shadow: 0 0 20px rgba(0,0,0,0.2);
+        animation: fadeIn 0.8s ease;
+        text-align: center;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: scale(0.9); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+    .question-box { animation: slideIn 0.6s ease; }
+    @keyframes slideIn {
+        from { opacity: 0; transform: translateX(-40px); }
+        to   { opacity: 1; transform: translateX(0); }
+    }
+    .choice {
+        background: #ddd;
+        padding: 12px;
+        border-radius: 5px;
+        margin-top: 8px;
+        cursor: pointer;
+        animation: popUp 0.4s ease;
+        transition: 0.2s;
+        user-select:none;
+    }
+    @keyframes popUp { from {opacity:0; transform: translateY(20px);} to {opacity:1; transform: translateY(0);} }
+    .choice:hover { background: #ccc; transform: scale(1.03); }
+    .correct { background: #9df59d !important; animation: correctAnim 0.5s ease; }
+    @keyframes correctAnim { 0% {transform:scale(1);} 50% {transform:scale(1.12);} 100% {transform:scale(1);} }
+    .wrong { background: #ff9d9d !important; animation: wrongAnim 0.3s ease; }
+    @keyframes wrongAnim { 0% { transform: rotate(0); } 25% { transform: rotate(4deg); } 50% { transform: rotate(-4deg); } 100% { transform: rotate(0); } }
+    #time { font-size: 22px; font-weight: bold; color: #d9534f; margin-top: 10px; }
+    h2, h3 { text-align: center; }
+    #startBtn {
+        padding: 10px 20px;
+        font-size: 18px;
+        cursor: pointer;
+        margin-top: 20px;
+        border-radius: 10px;
+        background: #4CAF50;
+        color: white;
+        border: none;
+        user-select:none;
+    }
+    #startBtn:hover { background: #45a049; }
+    #nextLevelBtn {
+        display: none;
+        padding: 10px 20px;
+        font-size: 18px;
+        cursor: pointer;
+        margin-top: 20px;
+        border-radius: 10px;
+        background: #2196F3;
+        color: white;
+        border: none;
+        user-select:none;
+    }
+    #nextLevelBtn:hover {
+        background: #1976D2;
+    }
+</style>
+</head>
+
+<body>
+<div class="container">
+    <h2>เกมตอบคำถามสังคมศึกษา</h2>
+    <h3 id="levelTitle"></h3>
+
+    <div id="time"></div>
+    <div id="question" class="question-box"></div>
+    <div id="choices"></div>
+
+    <h3 id="score"></h3>
+
+    <button id="startBtn" onclick="startGame()">เริ่มเกม</button>
+    <button id="nextLevelBtn" onclick="nextLevel()">ด่านถัดไป</button>
+</div>
+
+<script>
+const levels = [
+    { name: "ด่านที่ 1 : ความรู้ทั่วไป", questions: [
+        { q: "เมืองหลวงของไทยคือ?", c: ["เชียงใหม่", "กรุงเทพฯ", "ขอนแก่น"], a: 1 },
+        { q: "ธงชาติไทยมีกี่สี?", c: ["2", "3", "4"], a: 1 },
+        { q: "ประเทศไทยอยู่ทวีปใด?", c: ["เอเชีย", "ยุโรป", "อเมริกา"], a: 0 },
+        { q: "สัตว์ประจำชาติของไทยคืออะไร?", c: ["ช้าง", "เสือ", "นกยูง"], a: 0 },
+        { q: "ผลไม้ที่มีถิ่นกำเนิดในประเทศไทยคือ?", c: ["ทุเรียน", "แอปเปิ้ล", "กล้วย"], a: 2 }
+    ] },
+    { name: "ด่านที่ 2 : ประวัติศาสตร์", questions: [
+        { q: "กรุงรัตนโกสินทร์เริ่มในรัชกาลใด?", c: ["ร.1", "ร.4", "ร.5"], a: 0 },
+        { q: "อยุธยาล่มในปี พ.ศ. ใด?", c: ["2310", "2400", "2210"], a: 0 },
+        { q: "ประกาศคณะราษฎรเกิดปีใด?", c: ["2475", "2500", "2499"], a: 0 },
+        { q: "ใครเป็นกษัตริย์รัชกาลที่ 9?", c: ["ร.8", "ร.9", "ร.10"], a: 1 }
+    ] },
+    { name: "ด่านที่ 3 : ภูมิศาสตร์", questions: [
+        { q: "แม่น้ำเจ้าพระยาไหลลงที่ไหน?", c: ["อ่าวไทย", "ทะเลจีนใต้", "แม่น้ำโขง"], a: 0 },
+        { q: "ภาคเหนือขึ้นชื่อด้านใด?", c: ["ทะเล", "ภูเขา", "ทะเลทราย"], a: 1 },
+        { q: "จังหวัดใดอยู่ภาคใต้?", c: ["ภูเก็ต", "เลย", "นครปฐม"], a: 0 },
+        { q: "ภูเขาที่สูงที่สุดในไทยคือ?", c: ["ดอยสุเทพ", "ดอยอินทนนท์", "ดอยหลวง"], a: 1 }
+    ] },
+    { name: "ด่านที่ 4 : เศรษฐศาสตร์", questions: [
+        { q: "เงินของไทยคือ?", c: ["บาท", "ดอลลาร์", "เยน"], a: 0 },
+        { q: "บริการคืออะไร?", c: ["สิ่งจับต้องได้", "สิ่งจับต้องไม่ได้", "สินค้าอุตสาหกรรม"], a: 1 },
+        { q: "ภาษีคืออะไร?", c: ["รายได้รัฐ", "รายได้บริษัท", "รายได้บุคคล"], a: 0 },
+        { q: "อัตราเงินเฟ้อหมายถึงอะไร?", c: ["ราคาสินค้าลดลง", "ราคาสินค้าเพิ่มขึ้น", "ไม่มีการเปลี่ยนแปลง"], a: 1 }
+    ] },
+    { name: "ด่านที่ 5 : พลเมืองดี", questions: [
+        { q: "กฎหมายสูงสุดคือ?", c: ["รัฐธรรมนูญ", "กฎหมายแพ่ง", "พ.ร.บ."], a: 0 },
+        { q: "ควรเคารพอะไร?", c: ["กฎจราจร", "ป้ายโฆษณา", "โซเชียล"], a: 0 },
+        { q: "หน้าที่ประชาชนคือ?", c: ["เคารพกฎหมาย", "ละเมิดกฎหมาย", "ไม่สนใจ"], a: 0 },
+        { q: "การรีไซเคิลช่วยอะไร?", c: ["ลดขยะ", "เพิ่มขยะ", "ไม่มีผล"], a: 0 }
+    ] },
+    { name: "ด่านที่ 6 : อาเซียน", questions: [
+        { q: "สมาชิกอาเซียนกี่ประเทศ?", c: ["10", "8", "12"], a: 0 },
+        { q: "ประเทศใดอยู่ในอาเซียน?", c: ["ญี่ปุ่น", "พม่า", "อินเดีย"], a: 1 },
+        { q: "เมืองหลวงลาวคือ?", c: ["เวียงจันทน์", "ฮานอย", "มะนิลา"], a: 0 },
+        { q: "อาเซียนก่อตั้งปีใด?", c: ["1967", "1975", "1980"], a: 0 }
+    ] },
+    { name: "ด่านที่ 7 : รวมความรู้", questions: [
+        { q: "ไทยปกครองด้วยระบอบใด?", c: ["ประชาธิปไตย", "คอมมิวนิสต์", "เผด็จการ"], a: 0 },
+        { q: "ไทยอยู่ภูมิภาคใด?", c: ["เอเชียใต้", "เอเชียเหนือ", "เอเชียตะวันออกเฉียงใต้"], a: 2 },
+        { q: "12 สิงหา คือวันอะไร?", c: ["วันแม่", "วันพ่อ", "วันเด็ก"], a: 0 },
+        { q: "พระมหากษัตริย์ไทยปัจจุบันคือใคร?", c: ["ร.9", "ร.10", "ร.8"], a: 1 }
+    ] }
+];
+
+let levelIndex = 0;
+let questionIndex = 0;
+let score = 0;
+let timer = 10;
+let countdown;
+
+function startGame() {
+    document.getElementById("startBtn").style.display = "none";
+    levelIndex = 0;
+    score = 0;
+    loadLevel();
+}
+
+function loadLevel() {
+    questionIndex = 0;
+    document.getElementById("levelTitle").innerText = levels[levelIndex].name;
+    document.getElementById("score").innerText = "คะแนน: " + score;
+    document.getElementById("nextLevelBtn").style.display = "none";
+    loadQuestion();
+}
+
+function loadQuestion() {
+    clearInterval(countdown);
+    timer = 10;
+    const q = levels[levelIndex].questions[questionIndex];
+
+    document.getElementById("question").innerHTML = `<h3 class="question-box">ข้อที่ ${questionIndex+1}: ${q.q}</h3>`;
+
+    let html = "";
+    q.c.forEach((text,i) => {
+        html += `<div id="choice${i}" class="choice" onclick="checkAnswer(${i})">${text}</div>`;
+    });
+    document.getElementById("choices").innerHTML = html;
+
+    document.getElementById("time").innerText = "เวลา: " + timer;
+
+    countdown = setInterval(() => {
+        timer--;
+        document.getElementById("time").innerText = "เวลา: " + timer;
+        if(timer <= 0){
+            clearInterval(countdown);
+            alert("หมดเวลา! ได้ 0 คะแนน");
+            nextQuestion();
+        }
+    },1000);
+}
+
+function checkAnswer(i){
+    clearInterval(countdown);
+    const q = levels[levelIndex].questions[questionIndex];
+    if(i === q.a){
+        document.getElementById(`choice${i}`).classList.add("correct");
+        score++;
+    } else {
+        document.getElementById(`choice${i}`).classList.add("wrong");
+        document.getElementById(`choice${q.a}`).classList.add("correct");
+    }
+    document.getElementById("score").innerText = "คะแนน: " + score;
+    // disable choices
+    for(let j=0; j < levels[levelIndex].questions[questionIndex].c.length; j++){
+        document.getElementById(`choice${j}`).style.pointerEvents = 'none';
+    }
+    setTimeout(nextQuestion, 800);
+}
+
+function nextQuestion(){
+    questionIndex++;
+    if(questionIndex >= levels[levelIndex].questions.length){
+        document.getElementById("nextLevelBtn").style.display = "inline-block";
+        document.getElementById("choices").innerHTML = "";
+        document.getElementById("question").innerText = "จบด่านนี้! คะแนนด่านนี้: " + score;
+        document.getElementById("time").innerText = "";
+        return;
+    }
+    loadQuestion();
+}
+
+function nextLevel(){
+    levelIndex++;
+    if(levelIndex >= levels.length){
+        alert("จบเกม! คะแนนรวม: " + score);
+        location.reload();
+        return;
+    }
+    document.getElementById("nextLevelBtn").style.display = "none";
+    loadLevel();
+}
+</script>
+</body>
+</html>
+
+
+
+
+
+
